@@ -1,0 +1,9 @@
+Date,Description,Amount,Type,Status
+01/12/2026,Monthly Salary Credit - Apex Software,"₹95,000.00",CREDIT,SUCCESS
+02/12/2026,Swiggy Food Delivery,₹485.00,DEBIT,SUCCESS
+03/12/2026,BESCOM Electricity Bill,"₹1,840.00",DEBIT,SUCCESS
+04/12/2026,Uber Auto Ride,₹290.00,DEBIT,SUCCESS
+05/12/2026,Failed Merchant Attempt,"₹1,200.00",DEBIT,FAILED
+06/12/2026,Apollo Pharmacy,₹760.00,DEBIT,SUCCESS
+07/12/2026,Self Transfer to Savings,"₹10,000.00",DEBIT,SUCCESS
+08/12/2026,Amazon India Order,"₹1,699.00",DEBIT,SUCCESS

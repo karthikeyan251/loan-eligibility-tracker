@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EmploymentType {
+  SALARIED
+  SELF_EMPLOYED
+  BUSINESS
+  FREELANCER
+  STUDENT
+  RETIRED
+  OTHER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+  OTHER
+}
+
+enum TransactionSource {
+  MANUAL
+  IMPORT
+  AGGREGATOR_DEMO
+}
+
+enum Category {
+  FOOD
+  SHOPPING
+  TRAVEL
+  RENT
+  ELECTRICITY_BILLS
+  EDUCATION
+  MEDICAL
+  EMI
+  SALARY
+  BUSINESS_INCOME
+  FREELANCE_INCOME
+  OTHER
+}
+
+enum ImportStatus {
+  UPLOADED
+  PARSED
+  REVIEWING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum LoanType {
+  PERSONAL
+  HOME
+  EDUCATION
+  VEHICLE
+  OTHER
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  ADDITIONAL_DOCUMENTS_REQUIRED
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum DocumentType {
+  IDENTITY_PROOF
+  ADDRESS_PROOF
+  SALARY_SLIP
+  BANK_STATEMENT
+  EMPLOYMENT_PROOF
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  UPLOADED
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id            String                @id @default(cuid())
+  name          String
+  email         String                @unique
+  passwordHash  String
+  role          Role                  @default(USER)
+  emailVerified DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  profile       UserProfile?
+  transactions  Transaction[]
+  imports       TransactionImport[]
+  applications  LoanApplication[]
+  calculations  LoanCalculation[]
+  notifications Notification[]
+  importPresets ImportMappingPreset[]
+}
+
+model UserProfile {
+  id                         String          @id @default(cuid())
+  userId                     String          @unique
+  user                       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone                      String?
+  dateOfBirth                DateTime?
+  city                       String?
+  employmentType             EmploymentType?
+  employerName               String?
+  monthlyIncome              Decimal?        @db.Decimal(14, 2)
+  existingMonthlyEmi         Decimal         @default(0) @db.Decimal(14, 2)
+  otherMonthlyObligations    Decimal         @default(0) @db.Decimal(14, 2)
+  consentFinancialProcessing Boolean         @default(false)
+  consentAcceptedAt          DateTime?
+  updatedAt                  DateTime        @updatedAt
+}
+
+model Transaction {
+  id                    String            @id @default(cuid())
+  userId                String
+  user                  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount                Decimal           @db.Decimal(14, 2) // always positive; direction via transactionType
+  transactionType       TransactionType
+  category              Category
+  paymentMethod         PaymentMethod
+  source                TransactionSource @default(MANUAL)
+  description           String
+  transactionDate       DateTime
+  isOwnAccountTransfer  Boolean           @default(false) // excluded from analytics
+  fingerprint           String?           // hash for duplicate detection
+  possibleDuplicateOfId String?           // soft link when fuzzy-matched
+  importId              String?
+  import                TransactionImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  @@index([userId, transactionDate])
+  @@index([userId, category])
+  @@index([userId, transactionType])
+  @@index([importId])
+  @@unique([userId, fingerprint])
+}
+
+model TransactionImport {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName          String
+  fileType          String        // csv | xlsx | pdf
+  sourcePlatform    String        // GOOGLE_PAY | PHONEPE | BHIM | PAYTM | BANK | OTHER
+  status            ImportStatus  @default(UPLOADED)
+  columnMapping     Json?
+  totalRows         Int           @default(0)
+  importedRows      Int           @default(0)
+  skippedDuplicates Int           @default(0)
+  skippedTransfers  Int           @default(0)
+  failedRows        Int           @default(0)
+  errorReport       Json?         // [{row, reason}]
+  createdAt         DateTime      @default(now())
+  completedAt       DateTime?
+  transactions      Transaction[]
+
+  @@index([userId, createdAt])
+}
+
+model ImportMappingPreset {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  sourcePlatform String
+  mapping        Json
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LoanCalculation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // EMI | ELIGIBILITY | COMPARISON
+  label     String?
+  inputs    Json
+  results   Json
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model LoanApplication {
+  id                   String                     @id @default(cuid())
+  userId               String
+  user                 User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loanType             LoanType
+  lenderName           String
+  requestedAmount      Decimal                    @db.Decimal(14, 2)
+  interestRate         Decimal                    @db.Decimal(5, 2)
+  tenureMonths         Int
+  applicationDate      DateTime?
+  applicationReference String?
+  status               ApplicationStatus          @default(DRAFT)
+  reviewComment        String?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+  documents            Document[]
+  history              ApplicationStatusHistory[]
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+model Document {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   LoanApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  documentType  DocumentType
+  status        DocumentStatus  @default(PENDING)
+  fileName      String?
+  storageKey    String?         // private key, never a public URL
+  mimeType      String?
+  sizeBytes     Int?
+  uploadedAt    DateTime?
+  createdAt     DateTime        @default(now())
+
+  @@index([applicationId])
+  @@unique([applicationId, documentType]) // one active slot per type (replace = overwrite)
+}
+
+model ApplicationStatusHistory {
+  id            String             @id @default(cuid())
+  applicationId String
+  application   LoanApplication    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  changedById   String
+  changedByRole Role
+  comment       String?
+  createdAt     DateTime           @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}

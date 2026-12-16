@@ -1,0 +1,8 @@
+Transaction Date,Transaction Details,Amount (INR),Type,Status
+01-Dec-2026,Paid to Zomato Dinner,640.00,DEBIT,COMPLETED
+02-Dec-2026,Paid to Airtel Fiber Broadband,999.00,DEBIT,COMPLETED
+03-Dec-2026,Received from Client Consultation,12000.00,CREDIT,COMPLETED
+04-Dec-2026,Paid to IndianOil Fuel Station,1800.00,DEBIT,COMPLETED
+05-Dec-2026,Paid to Coursera Certification,3200.00,DEBIT,PENDING
+06-Dec-2026,Paid to Apartment Rent Landlord,24000.00,DEBIT,COMPLETED
+07-Dec-2026,Paid to HDFC Auto Loan EMI,11250.00,DEBIT,COMPLETED

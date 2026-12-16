@@ -1,0 +1,4 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "npm run db:generate && prisma migrate deploy --config prisma7.config.ts && npm run build"
+}
